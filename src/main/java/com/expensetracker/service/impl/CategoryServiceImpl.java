@@ -84,6 +84,17 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
+        @Transactional(readOnly = true)
+        public CategoryResponse getCategory(Long id) {
+                User currentUser = getCurrentUser();
+
+                Category category = categoryRepository.findByIdAndUser(id, currentUser)
+                                .orElseThrow(() -> new CategoryNotFoundException("Category not found"));
+
+                return mapToResponse(category);
+        }
+
+        @Override
         @Transactional
         public CategoryResponse updateCategory(Long id, CategoryRequest categoryRequest) {
                 User currentUser = getCurrentUser();
@@ -121,6 +132,7 @@ public class CategoryServiceImpl implements CategoryService {
                                 .id(category.getId())
                                 .description(category.getDescription())
                                 .name(category.getName())
+                                .transactionCount(transactionRepository.countByCategory(category))
                                 .build();
         }
 

@@ -1,19 +1,117 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Categories | ExpenseTracker</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <div class="app-layout">
+
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
     <main class="main-content">
-        <h1>Categories</h1>
-        <p class="subtitle">Your categories page is ready for implementation.</p>
+
+        <header th:replace="~{fragments/topbar :: topbar}"></header>
+
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">ORGANISE</p>
+                <h1>Categories</h1>
+                <p class="subtitle">Group your transactions so you can see where money goes.</p>
+            </div>
+        </section>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <div class="split-grid">
+
+            <!-- Category list -->
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Your categories</h3>
+                        <p class="subtitle" th:text="${#lists.size(categories)} + (${#lists.size(categories)} == 1 ? ' category' : ' categories')">0 categories</p>
+                    </div>
+                </div>
+
+                <div class="empty-state" th:if="${#lists.isEmpty(categories)}">
+                    <div class="empty-icon">▱</div>
+                    <h4>No categories yet</h4>
+                    <p>Add one with the form, e.g. Food, Rent, Salary or Travel.</p>
+                </div>
+
+                <ul class="category-list" th:unless="${#lists.isEmpty(categories)}">
+                    <li class="category-item"
+                        th:each="c : ${categories}"
+                        th:classappend="${editingId == c.id} ? 'is-editing'">
+                        <div class="category-info">
+                            <strong th:text="${c.name}">Food</strong>
+                            <small th:if="${c.description != null and !#strings.isEmpty(c.description)}"
+                                   th:text="${c.description}">Daily meals and groceries</small>
+                            <a class="category-count"
+                               th:href="@{/transactions(categoryId=${c.id})}"
+                               th:text="${c.transactionCount} + (${c.transactionCount} == 1 ? ' transaction' : ' transactions')">3 transactions</a>
+                        </div>
+
+                        <div class="row-actions">
+                            <a class="btn btn-small btn-ghost"
+                               th:href="@{/categories(edit=${c.id})}"
+                               th:attr="aria-label='Edit ' + ${c.name}">Edit</a>
+
+                            <form th:if="${c.transactionCount == 0}"
+                                  th:action="@{/categories/{id}/delete(id=${c.id})}" method="post"
+                                  th:attr="data-confirm='Delete the “' + ${c.name} + '” category?'"
+                                  data-confirm-action="Delete category">
+                                <button type="submit" class="btn btn-small btn-danger-ghost"
+                                        th:attr="aria-label='Delete ' + ${c.name}">Delete</button>
+                            </form>
+                            <button th:unless="${c.transactionCount == 0}"
+                                    type="button" class="btn btn-small btn-danger-ghost" disabled
+                                    title="Categories with transactions can't be deleted">Delete</button>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Add / edit form -->
+            <section class="panel form-side">
+                <h3 th:text="${editingId != null} ? 'Edit category' : 'Add a category'">Add a category</h3>
+                <p class="subtitle" th:text="${editingId != null} ? 'Rename it or change the description.' : 'Give it a short, clear name.'">
+                    Give it a short, clear name.
+                </p>
+
+                <form th:object="${categoryForm}"
+                      th:action="${editingId != null} ? @{/categories/{id}(id=${editingId})} : @{/categories}"
+                      method="post" novalidate>
+
+                    <div class="form-group">
+                        <label for="name">Name *</label>
+                        <input type="text" th:field="*{name}" maxlength="50"
+                               placeholder="e.g. Groceries" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Description <span class="optional">(optional)</span></label>
+                        <textarea th:field="*{description}" rows="3" maxlength="255"
+                                  placeholder="What belongs here?"></textarea>
+                        <small class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></small>
+                    </div>
+
+                    <div class="form-actions">
+                        <a class="btn btn-ghost" th:if="${editingId != null}" th:href="@{/categories}">Cancel</a>
+                        <button type="submit" class="btn btn-primary" data-loading-text="Saving…"
+                                th:text="${editingId != null} ? 'Save changes' : 'Add category'">Add category</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <footer class="footer">Built with care for better financial habits.</footer>
     </main>
 </div>
+<script th:src="@{/js/app.js}" defer></script>
 </body>
 </html>

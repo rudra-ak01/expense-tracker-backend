@@ -1,43 +1,54 @@
-<aside class="sidebar" th:fragment="sidebar" xmlns:th="http://www.w3.org/1999/xhtml">
+<!-- Desktop: fixed left sidebar. Phones (<= 760px): compact top bar + bottom tab bar. -->
+<aside class="sidebar" th:fragment="sidebar" xmlns:th="http://www.thymeleaf.org">
     <a class="brand" th:href="@{/dashboard}">
-        <span class="brand-icon">✦</span>
+        <span class="brand-icon" aria-hidden="true">✦</span>
         <span>
             <strong>ExpenseTracker</strong>
             <small>Track. Save. Build.</small>
         </span>
     </a>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Main">
         <a th:href="@{/dashboard}"
-           th:classappend="${activePage == 'dashboard'} ? ' active' : ''">
-            <span class="nav-icon">▦</span>
-            Dashboard
+           th:classappend="${activePage == 'dashboard'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'dashboard'} ? 'page' : null">
+            <span class="nav-icon" aria-hidden="true">▦</span>
+            <span class="nav-label">Dashboard</span>
         </a>
 
         <a th:href="@{/transactions}"
-           th:classappend="${activePage == 'transactions'} ? ' active' : ''">
-            <span class="nav-icon">↔</span>
-            Transactions
+           th:classappend="${activePage == 'transactions'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'transactions'} ? 'page' : null">
+            <span class="nav-icon" aria-hidden="true">↔</span>
+            <span class="nav-label">Transactions</span>
+        </a>
+
+        <!-- Shown as the raised "+" button in the phone tab bar -->
+        <a class="nav-add" th:href="@{/transactions/new}" aria-label="Add transaction">
+            <span class="nav-icon" aria-hidden="true">＋</span>
+            <span class="nav-label">Add transaction</span>
         </a>
 
         <a th:href="@{/categories}"
-           th:classappend="${activePage == 'categories'} ? ' active' : ''">
-            <span class="nav-icon">▱</span>
-            Categories
+           th:classappend="${activePage == 'categories'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'categories'} ? 'page' : null">
+            <span class="nav-icon" aria-hidden="true">▱</span>
+            <span class="nav-label">Categories</span>
         </a>
 
         <a th:href="@{/profile}"
-           th:classappend="${activePage == 'profile'} ? ' active' : ''">
-            <span class="nav-icon">♙</span>
-            Profile
+           th:classappend="${activePage == 'profile'} ? ' active' : ''"
+           th:attr="aria-current=${activePage == 'profile'} ? 'page' : null">
+            <span class="nav-icon" aria-hidden="true">♙</span>
+            <span class="nav-label">Profile</span>
         </a>
     </nav>
 
     <div class="sidebar-bottom">
         <form th:action="@{/logout}" method="post">
-            <button type="submit" class="logout-button">
-                <span class="nav-icon">↪</span>
-                Logout
+            <button type="submit" class="logout-button" data-no-loading aria-label="Log out">
+                <span class="nav-icon" aria-hidden="true">↪</span>
+                <span class="nav-label">Logout</span>
             </button>
         </form>
     </div>

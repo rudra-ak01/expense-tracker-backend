@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Something went wrong | ExpenseTracker</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="auth-page">
+<div class="auth-container">
+    <div class="auth-card error-card">
+        <div class="empty-icon" aria-hidden="true" th:text="${status == 404} ? '⌕' : '!'">!</div>
+        <h1 th:text="${status == 404} ? 'Page not found' : 'Something went wrong'">Something went wrong</h1>
+        <p class="subtitle" th:text="${status == 404}
+                ? 'The page you were looking for does not exist or has moved.'
+                : 'An unexpected error occurred. Please try again in a moment.'">
+            An unexpected error occurred.
+        </p>
+        <a class="btn btn-primary" th:href="@{/dashboard}">Go to dashboard</a>
+    </div>
+</div>
+</body>
+</html>

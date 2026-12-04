@@ -3,8 +3,11 @@ package com.expensetracker.service.impl;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.expensetracker.dto.request.ChangePasswordRequest;
 import com.expensetracker.dto.request.LoginRequest;
+import com.expensetracker.dto.request.ProfileUpdateRequest;
 import com.expensetracker.dto.request.RegisterRequest;
 import com.expensetracker.dto.response.LoginResponse;
 import com.expensetracker.dto.response.ProfileResponse;
@@ -131,5 +134,77 @@ public UserResponse registerUser(RegisterRequest request) {
                                 .email(user.getEmail())
                                 .role(user.getRole().name())
                                 .build();
+        }
+
+        private User getCurrentUser() {
+                String email = SecurityContextHolder
+                                .getContext()
+                                .getAuthentication()
+                                .getName();
+
+                return userRepository.findByEmail(email)
+                                .orElseThrow(() -> new UserNotFoundException("User not found"));
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public ProfileUpdateRequest getProfileForm() {
+                User user = getCurrentUser();
+
+                ProfileUpdateRequest form = new ProfileUpdateRequest();
+                form.setUsername(user.getUsername());
+                form.setPhoneNumber(user.getPhoneNumber());
+                form.setDateOfBirth(user.getDateOfBirth());
+                form.setGender(user.getGender());
+                form.setAddress(user.getAddress());
+                form.setCity(user.getCity());
+                form.setState(user.getState());
+                form.setCountry(user.getCountry());
+                form.setPostalCode(user.getPostalCode());
+                form.setPreferredCurrency(
+                                user.getPreferredCurrency() == null || user.getPreferredCurrency().isBlank()
+                                                ? "INR"
+                                                : user.getPreferredCurrency());
+                form.setOccupation(user.getOccupation());
+                form.setMonthlyIncome(user.getMonthlyIncome());
+                return form;
+        }
+
+        @Override
+        @Transactional
+        public void updateProfile(ProfileUpdateRequest request) {
+                User user = getCurrentUser();
+
+                user.setUsername(request.getUsername().trim());
+                user.setPhoneNumber(blankToNull(request.getPhoneNumber()));
+                user.setDateOfBirth(request.getDateOfBirth());
+                user.setGender(blankToNull(request.getGender()));
+                user.setAddress(blankToNull(request.getAddress()));
+                user.setCity(blankToNull(request.getCity()));
+                user.setState(blankToNull(request.getState()));
+                user.setCountry(blankToNull(request.getCountry()));
+                user.setPostalCode(blankToNull(request.getPostalCode()));
+                user.setPreferredCurrency(request.getPreferredCurrency().toUpperCase());
+                user.setOccupation(blankToNull(request.getOccupation()));
+                user.setMonthlyIncome(request.getMonthlyIncome());
+
+                userRepository.save(user);
+        }
+
+        @Override
+        @Transactional
+        public void changePassword(ChangePasswordRequest request) {
+                User user = getCurrentUser();
+
+                if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+                        throw new InvalidCredentialsException("Current password is incorrect");
+                }
+
+                user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+                userRepository.save(user);
+        }
+
+        private String blankToNull(String value) {
+                return value == null || value.isBlank() ? null : value.trim();
         }
 }

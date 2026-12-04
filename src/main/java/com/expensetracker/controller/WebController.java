@@ -2,6 +2,7 @@ package com.expensetracker.controller;
 
 import com.expensetracker.dto.request.RegisterRequest;
 import com.expensetracker.exception.ResourceAlreadyExistsException;
+import com.expensetracker.service.DashboardService;
 import com.expensetracker.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -17,34 +18,39 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class WebController {
 
    private final UserService userService;
+   private final DashboardService dashboardService;
 
-    public WebController(UserService userService) {
+    public WebController(UserService userService, DashboardService dashboardService) {
         this.userService = userService;
+        this.dashboardService = dashboardService;
+    }
+
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/dashboard";
     }
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        model.addAttribute("activePage", "dashboard");
-        return "dashboard";
-    }
 
-    @GetMapping("/transactions")
-    public String transactions(Model model) {
-        model.addAttribute("activePage", "transactions");
-        return "transactions";
-    }
+    model.addAttribute("activePage", "dashboard");
 
-    @GetMapping("/categories")
-    public String categories(Model model) {
-        model.addAttribute("activePage", "categories");
-        return "categories";
-    }
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.time.YearMonth month = java.time.YearMonth.from(today);
+        model.addAttribute("today", today);
+        model.addAttribute("monthStart", month.atDay(1));
+        model.addAttribute("monthEnd", month.atEndOfMonth());
+        model.addAttribute("monthName",
+                month.getMonth().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH));
+        model.addAttribute(
+            "dashboard",
+            dashboardService.getDashboardData()
+    );
+    return "dashboard";
+}
 
-    @GetMapping("/profile")
-    public String profile(Model model) {
-        model.addAttribute("activePage", "profile");
-        return "profile";
-    }
+    // Transactions, Categories and Profile pages live in
+    // TransactionPageController, CategoryPageController and ProfilePageController.
 
     @GetMapping("/login")
     public String login() {

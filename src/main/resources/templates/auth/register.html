@@ -1,197 +1,148 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Create Account | Expense Tracker</title>
-
+    <title>Create account | ExpenseTracker</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
+<body class="auth-shell">
 
-<body class="auth-page">
+<div class="auth-split">
+    <aside th:replace="~{fragments/auth-brand :: brand}"></aside>
 
-<div class="auth-container">
+    <main class="auth-main">
+        <div class="auth-form-card auth-form-wide">
+            <div class="auth-mobile-brand" aria-hidden="true">
+                <span class="brand-icon">✦</span> ExpenseTracker
+            </div>
 
-    <div class="auth-card auth-card-wide">
-
-        <div class="auth-heading">
             <h1>Create your account</h1>
-            <p>Let's get to know you better.</p>
+            <p class="subtitle">It takes less than a minute. You can add more details later in your profile.</p>
+
+            <form th:action="@{/register}" th:object="${registerRequest}" method="post" class="auth-form" novalidate>
+
+                <!-- Essentials -->
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="username">Full name *</label>
+                        <input type="text" th:field="*{username}" autocomplete="name" autofocus
+                               placeholder="Your full name" th:errorclass="input-error">
+                        <small class="error" th:errors="*{username}"></small>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="email">Email *</label>
+                        <input type="email" th:field="*{email}" autocomplete="email"
+                               placeholder="you@example.com" th:errorclass="input-error">
+                        <small class="error" th:errors="*{email}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password *</label>
+                        <input type="password" th:field="*{password}" autocomplete="new-password"
+                               placeholder="At least 8 characters" th:errorclass="input-error">
+                        <small class="error" th:errors="*{password}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm password *</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword"
+                               autocomplete="new-password" placeholder="Re-enter password" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="preferredCurrency">Currency</label>
+                        <select th:field="*{preferredCurrency}">
+                            <option value="INR">INR (₹)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                        </select>
+                        <small class="error" th:errors="*{preferredCurrency}"></small>
+                    </div>
+                </div>
+
+                <!-- Optional details (opens automatically if one of them has an error) -->
+                <details class="optional-details"
+                         th:attr="open=${#fields.hasErrors('phoneNumber') or #fields.hasErrors('dateOfBirth') or #fields.hasErrors('monthlyIncome')} ? 'open' : null">
+                    <summary>Add more details <span class="optional">(optional)</span></summary>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="phoneNumber">Phone number</label>
+                            <input type="tel" th:field="*{phoneNumber}" autocomplete="tel" placeholder="9876543210">
+                            <small class="error" th:errors="*{phoneNumber}"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dateOfBirth">Date of birth</label>
+                            <input type="date" th:field="*{dateOfBirth}" autocomplete="bday">
+                            <small class="error" th:errors="*{dateOfBirth}"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="gender">Gender</label>
+                            <select th:field="*{gender}">
+                                <option value="">Prefer not to say</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="occupation">Occupation</label>
+                            <input type="text" th:field="*{occupation}" autocomplete="organization-title" placeholder="Your occupation">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="monthlyIncome">Expected monthly income</label>
+                            <input type="number" th:field="*{monthlyIncome}" min="0" step="0.01" inputmode="decimal"
+                                   placeholder="e.g. 50000">
+                            <small class="error" th:errors="*{monthlyIncome}"></small>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="address">Address</label>
+                            <textarea th:field="*{address}" rows="2" autocomplete="street-address"
+                                      placeholder="House number, street, locality"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="city">City</label>
+                            <input type="text" th:field="*{city}" autocomplete="address-level2">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="state">State</label>
+                            <input type="text" th:field="*{state}" autocomplete="address-level1">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="country">Country</label>
+                            <input type="text" th:field="*{country}" autocomplete="country-name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="postalCode">PIN code</label>
+                            <input type="text" th:field="*{postalCode}" autocomplete="postal-code" inputmode="numeric">
+                        </div>
+                    </div>
+                </details>
+
+                <button type="submit" class="btn btn-primary btn-block" data-loading-text="Creating account…">
+                    Create account
+                </button>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account? <a th:href="@{/login}">Sign in</a>
+            </p>
         </div>
-
-        <form th:action="@{/register}"
-              th:object="${registerRequest}"
-              method="post">
-
-            <input type="hidden"
-                   th:name="${_csrf.parameterName}"
-                   th:value="${_csrf.token}">
-
-            <!-- PERSONAL INFORMATION -->
-            <h3>Personal Information</h3>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Full Name *</label>
-                    <input type="text"
-                           th:field="*{username}"
-                           placeholder="Your full name">
-                    <small class="error" th:errors="*{username}"></small>
-                </div>
-
-                <div class="form-group">
-                    <label>Phone Number</label>
-                    <input type="tel"
-                           th:field="*{phoneNumber}"
-                           placeholder="9876543210">
-                    <small class="error" th:errors="*{phoneNumber}"></small>
-                </div>
-
-                <div class="form-group full-width">
-                    <label>Email Address *</label>
-                    <input type="email"
-                           th:field="*{email}"
-                           placeholder="you@example.com">
-                    <small class="error" th:errors="*{email}"></small>
-                </div>
-
-                <div class="form-group">
-                    <label>Date of Birth</label>
-                    <input type="date" th:field="*{dateOfBirth}">
-                    <small class="error" th:errors="*{dateOfBirth}"></small>
-                </div>
-
-                <div class="form-group">
-                    <label>Gender</label>
-                    <select th:field="*{gender}">
-                        <option value="">Prefer not to say</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-
-            </div>
-
-            <!-- ADDRESS INFORMATION -->
-            <h3>Address Information</h3>
-
-            <div class="form-grid">
-
-                <div class="form-group full-width">
-                    <label>Full Address</label>
-                    <textarea th:field="*{address}"
-                              rows="2"
-                              placeholder="House number, street, locality"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>Country</label>
-                    <input type="text"
-                           th:field="*{country}"
-                           placeholder="India">
-                </div>
-
-                <div class="form-group">
-                    <label>State</label>
-                    <input type="text"
-                           th:field="*{state}"
-                           placeholder="Odisha">
-                </div>
-
-                <div class="form-group">
-                    <label>City</label>
-                    <input type="text"
-                           th:field="*{city}"
-                           placeholder="Bhubaneswar">
-                </div>
-
-                <div class="form-group">
-                    <label>PIN Code</label>
-                    <input type="text"
-                           th:field="*{postalCode}"
-                           placeholder="751001">
-                </div>
-
-            </div>
-
-            <!-- FINANCIAL PREFERENCES -->
-            <h3>Financial Preferences</h3>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Preferred Currency</label>
-                    <select th:field="*{preferredCurrency}">
-                        <option value="INR">INR (₹)</option>
-                        <option value="USD">USD ($)</option>
-                        <option value="EUR">EUR (€)</option>
-                        <option value="GBP">GBP (£)</option>
-                    </select>
-                    <small class="error"
-                           th:errors="*{preferredCurrency}"></small>
-                </div>
-
-                <div class="form-group">
-                    <label>Occupation</label>
-                    <input type="text"
-                           th:field="*{occupation}"
-                           placeholder="Your occupation">
-                </div>
-
-                <div class="form-group full-width">
-                    <label>Monthly Income</label>
-                    <input type="number"
-                           th:field="*{monthlyIncome}"
-                           min="0"
-                           step="0.01"
-                           placeholder="Enter monthly income">
-                    <small class="error"
-                           th:errors="*{monthlyIncome}"></small>
-                </div>
-
-            </div>
-
-            <!-- ACCOUNT SECURITY -->
-            <h3>Account Security</h3>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-                    <label>Password *</label>
-                    <input type="password"
-                           th:field="*{password}"
-                           placeholder="Minimum 8 characters">
-                    <small class="error" th:errors="*{password}"></small>
-                </div>
-
-                <div class="form-group">
-                    <label>Confirm Password *</label>
-                    <input type="password"
-                           name="confirmPassword"
-                           placeholder="Re-enter password"
-                           required>
-                </div>
-
-            </div>
-
-            <button type="submit" class="primary-button">
-                Create Account
-            </button>
-
-        </form>
-
-        <p class="auth-footer">
-            Already have an account?
-            <a th:href="@{/login}">Sign in</a>
-        </p>
-
-    </div>
-
+    </main>
 </div>
 
+<script th:src="@{/js/app.js}" defer></script>
 </body>
 </html>

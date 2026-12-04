@@ -1,7 +1,6 @@
 package com.expensetracker.controller;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import com.expensetracker.enums.TransactionType;
 import org.springframework.data.domain.Page;
@@ -39,11 +38,13 @@ public class TransactionController {
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String keyword,
             Pageable pageable) {
 
         return ResponseEntity.ok(
                 transactionService.getMyTransactions(
-                        type, startDate, endDate, pageable));
+                        type, startDate, endDate, categoryId, keyword, pageable));
     }
 
     @PutMapping("/{id}")

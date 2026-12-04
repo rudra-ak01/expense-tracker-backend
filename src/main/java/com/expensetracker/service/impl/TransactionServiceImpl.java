@@ -1,5 +1,6 @@
 package com.expensetracker.service.impl;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import com.expensetracker.dto.request.TransactionRequest;
 import com.expensetracker.dto.response.TransactionResponse;
+import com.expensetracker.dto.response.TransactionTotalsResponse;
 import com.expensetracker.entity.Transaction;
 import com.expensetracker.entity.User;
 import com.expensetracker.exception.TransactionNotFoundException;
@@ -75,6 +77,8 @@ public class TransactionServiceImpl implements TransactionService {
             TransactionType type,
             LocalDate startDate,
             LocalDate endDate,
+            Long categoryId,
+            String keyword,
             Pageable pageable) {
 
         if (startDate != null && endDate != null
@@ -91,10 +95,55 @@ public class TransactionServiceImpl implements TransactionService {
                         type,
                         startDate,
                         endDate,
+                        categoryId,
+                        keyword == null || keyword.isBlank() ? null : keyword.trim(),
                         pageable);
 
         return transactions.map(this::mapToResponse);
     }
+
+        @Override
+        public TransactionTotalsResponse getMyTotals(
+                        TransactionType type,
+                        LocalDate startDate,
+                        LocalDate endDate,
+                        Long categoryId,
+                        String keyword) {
+
+                User currentUser = getCurrentUser();
+
+                BigDecimal income = BigDecimal.ZERO;
+                BigDecimal expense = BigDecimal.ZERO;
+
+                List<Object[]> rows = transactionRepository.sumByTypeForFilters(
+                                currentUser, type, startDate, endDate, categoryId,
+                                keyword == null || keyword.isBlank() ? null : keyword.trim());
+
+                for (Object[] row : rows) {
+                        if (row[0] == TransactionType.INCOME) {
+                                income = (BigDecimal) row[1];
+                        } else if (row[0] == TransactionType.EXPENSE) {
+                                expense = (BigDecimal) row[1];
+                        }
+                }
+
+                return TransactionTotalsResponse.builder()
+                                .income(income)
+                                .expense(expense)
+                                .build();
+        }
+
+        @Override
+        public TransactionResponse getTransaction(Long id) {
+                User currentUser = getCurrentUser();
+
+                Transaction transaction = transactionRepository
+                                .findByIdAndUser(id, currentUser)
+                                .orElseThrow(() -> new TransactionNotFoundException(
+                                                "Transaction not found"));
+
+                return mapToResponse(transaction);
+        }
 
         @Override
         public TransactionResponse updateTransaction(Long id, TransactionRequest request) {
@@ -129,8 +178,8 @@ public class TransactionServiceImpl implements TransactionService {
                                 .amount(transaction.getAmount())
                                 .type(transaction.getType().name())
                                 .description(transaction.getDescription())
-                                .categoryId(transaction.getCategory().getId())
-                                .categoryName(transaction.getCategory().getName())
+                                .categoryId(transaction.getCategory() != null ? transaction.getCategory().getId() : null)
+                                .categoryName(transaction.getCategory() != null ? transaction.getCategory().getName() : "Uncategorized")
                                 .transactionDate(transaction.getTransactionDate())
                                 .build();
         }

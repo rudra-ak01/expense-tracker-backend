@@ -1,0 +1,11 @@
+<!-- Success / error banners set by controllers (flash or model attributes) -->
+<div th:fragment="alerts" xmlns:th="http://www.thymeleaf.org">
+    <div class="alert alert-success" role="status" th:if="${successMessage}">
+        <span class="alert-icon" aria-hidden="true">✓</span>
+        <span th:text="${successMessage}">Saved.</span>
+    </div>
+    <div class="alert alert-error" role="alert" th:if="${errorMessage}">
+        <span class="alert-icon" aria-hidden="true">!</span>
+        <span th:text="${errorMessage}">Something went wrong.</span>
+    </div>
+</div>

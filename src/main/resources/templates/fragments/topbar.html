@@ -1,0 +1,15 @@
+<!-- Shared top bar: transaction search + link to the profile page -->
+<header class="topbar" th:fragment="topbar" xmlns:th="http://www.thymeleaf.org">
+    <form class="search-box" th:action="@{/transactions}" method="get" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" name="q"
+               th:value="${q}"
+               aria-label="Search transactions"
+               placeholder="Search transactions, categories...">
+    </form>
+
+    <a class="profile-chip" th:href="@{/profile}" title="Your profile">
+        <div class="avatar" th:text="${currentUserInitial ?: 'U'}">U</div>
+        <span th:text="${currentUserName ?: 'My Account'}">My Account</span>
+    </a>
+</header>

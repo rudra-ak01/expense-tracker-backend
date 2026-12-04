@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions | ExpenseTracker</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app-layout">
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <header th:replace="~{fragments/topbar :: topbar}"></header>
+
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">MONEY IN &amp; OUT</p>
+                <h1>Transactions</h1>
+                <p class="subtitle">Every income and expense you've recorded.</p>
+            </div>
+
+            <a class="btn btn-primary" th:href="@{/transactions/new}">＋ Add transaction</a>
+        </section>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <!-- Filters (collapsed by default on phones unless a filter is active) -->
+        <details class="panel filter-panel" open
+                 th:attr="data-collapse-mobile=${filtered} ? 'keep-open' : 'collapse'">
+            <summary>
+                <span>Filters</span>
+                <span class="filter-count" th:if="${filtered}">active</span>
+            </summary>
+        <form class="filter-bar" th:action="@{/transactions}" method="get">
+            <div class="form-group">
+                <label for="q">Search</label>
+                <input id="q" type="search" name="q" th:value="${q}" placeholder="Title, note or category">
+            </div>
+
+            <div class="form-group">
+                <label for="type">Type</label>
+                <select id="type" name="type">
+                    <option value="">All types</option>
+                    <option value="INCOME" th:selected="${type != null and type.name() == 'INCOME'}">Income</option>
+                    <option value="EXPENSE" th:selected="${type != null and type.name() == 'EXPENSE'}">Expense</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="categoryId">Category</label>
+                <select id="categoryId" name="categoryId">
+                    <option value="">All categories</option>
+                    <option th:each="c : ${categories}"
+                            th:value="${c.id}"
+                            th:text="${c.name}"
+                            th:selected="${categoryId == c.id}">Food</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="startDate">From</label>
+                <input id="startDate" type="date" name="startDate" th:value="${startDate}">
+            </div>
+
+            <div class="form-group">
+                <label for="endDate">To</label>
+                <input id="endDate" type="date" name="endDate" th:value="${endDate}">
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a class="btn btn-ghost" th:href="@{/transactions}" th:if="${filtered}">Clear</a>
+            </div>
+        </form>
+        </details>
+
+        <!-- Totals for whatever is currently shown -->
+        <section class="totals-strip" th:if="${transactions.totalElements > 0}"
+                 th:attr="aria-label=${filtered} ? 'Totals for the current filters' : 'All-time totals'">
+            <div class="total-item">
+                <span class="total-label" th:text="${filtered} ? 'Income (filtered)' : 'Total income'">Total income</span>
+                <strong class="income-text" th:text="${currency + ' ' + #numbers.formatDecimal(totals.income, 1, 'COMMA', 2, 'POINT')}">INR 0.00</strong>
+            </div>
+            <div class="total-item">
+                <span class="total-label" th:text="${filtered} ? 'Expenses (filtered)' : 'Total expenses'">Total expenses</span>
+                <strong class="expense-text" th:text="${currency + ' ' + #numbers.formatDecimal(totals.expense, 1, 'COMMA', 2, 'POINT')}">INR 0.00</strong>
+            </div>
+            <div class="total-item">
+                <span class="total-label">Net</span>
+                <strong th:text="${(totals.net.signum() < 0 ? '−' : '+') + currency + ' ' + #numbers.formatDecimal(totals.net.abs(), 1, 'COMMA', 2, 'POINT')}">+INR 0.00</strong>
+            </div>
+            <div class="total-item">
+                <span class="total-label">Transactions</span>
+                <strong th:text="${transactions.totalElements}">0</strong>
+            </div>
+        </section>
+
+        <section class="panel table-panel">
+
+            <!-- Empty states -->
+            <div class="empty-state" th:if="${transactions.totalElements == 0 and !filtered}">
+                <div class="empty-icon">◌</div>
+                <h4>No transactions yet</h4>
+                <p>Record your first income or expense to start tracking.</p>
+                <a class="btn btn-primary" th:href="@{/transactions/new}">＋ Add transaction</a>
+            </div>
+
+            <div class="empty-state" th:if="${transactions.totalElements == 0 and filtered}">
+                <div class="empty-icon">⌕</div>
+                <h4>No matching transactions</h4>
+                <p>Try a different search or clear the filters.</p>
+                <a class="btn btn-ghost" th:href="@{/transactions}">Clear filters</a>
+            </div>
+
+            <div class="table-scroll" th:if="${transactions.totalElements > 0}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Title</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Type</th>
+                        <th scope="col" class="num">Amount</th>
+                        <th scope="col" class="actions-col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${transactions.content}">
+                        <td class="nowrap cell-date" data-label="Date" th:text="${#temporals.format(t.transactionDate, 'dd MMM yyyy')}">05 Dec 2026</td>
+                        <td class="cell-title" data-label="Title">
+                            <strong th:text="${t.title}">Salary</strong>
+                            <small class="cell-note" th:if="${t.description != null and !#strings.isEmpty(t.description)}"
+                                   th:text="${t.description}">Note</small>
+                        </td>
+                        <td class="cell-category" data-label="Category">
+                            <span th:class="${t.categoryId == null} ? 'muted-text' : ''"
+                                  th:text="${t.categoryName}">Food</span>
+                        </td>
+                        <td class="cell-type" data-label="Type">
+                            <span class="type-badge"
+                                  th:classappend="${t.type == 'INCOME'} ? 'badge-income' : 'badge-expense'"
+                                  th:text="${t.type == 'INCOME'} ? '↗ Income' : '↘ Expense'">Income</span>
+                        </td>
+                        <td class="num nowrap cell-amount" data-label="Amount">
+                            <strong th:class="${t.type == 'INCOME'} ? 'income-text' : 'expense-text'"
+                                    th:text="${(t.type == 'INCOME' ? '+' : '−') + currency + ' ' + #numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">+INR 0.00</strong>
+                        </td>
+                        <td class="actions-col cell-actions">
+                            <div class="row-actions">
+                                <a class="btn btn-small btn-ghost"
+                                   th:href="@{/transactions/{id}/edit(id=${t.id})}"
+                                   th:attr="aria-label='Edit ' + ${t.title}">Edit</a>
+                                <form th:action="@{/transactions/{id}/delete(id=${t.id})}" method="post"
+                                      th:attr="data-confirm='Delete “' + ${t.title} + '”? This cannot be undone.'"
+                                      data-confirm-action="Delete transaction">
+                                    <button type="submit" class="btn btn-small btn-danger-ghost"
+                                            th:attr="aria-label='Delete ' + ${t.title}">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination (keeps the current filters) -->
+            <nav class="pagination" aria-label="Pages" th:if="${transactions.totalElements > 0}">
+                <span class="page-summary"
+                      th:text="|Showing ${transactions.number * transactions.size + 1}–${transactions.number * transactions.size + transactions.numberOfElements} of ${transactions.totalElements}|">
+                    Showing 1–10 of 34
+                </span>
+
+                <div class="page-links" th:if="${transactions.totalPages > 1}">
+                    <a class="btn btn-small btn-ghost"
+                       th:if="${transactions.hasPrevious()}"
+                       th:href="@{/transactions(q=${q},type=${type},categoryId=${categoryId},startDate=${startDate},endDate=${endDate},page=${transactions.number - 1})}">← Previous</a>
+                    <span class="page-count"
+                          th:text="|Page ${transactions.number + 1} of ${transactions.totalPages}|">Page 1 of 4</span>
+                    <a class="btn btn-small btn-ghost"
+                       th:if="${transactions.hasNext()}"
+                       th:href="@{/transactions(q=${q},type=${type},categoryId=${categoryId},startDate=${startDate},endDate=${endDate},page=${transactions.number + 1})}">Next →</a>
+                </div>
+            </nav>
+        </section>
+
+        <footer class="footer">Built with care for better financial habits.</footer>
+    </main>
+</div>
+<script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

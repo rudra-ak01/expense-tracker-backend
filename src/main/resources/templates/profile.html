@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | ExpenseTracker</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app-layout">
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <header th:replace="~{fragments/topbar :: topbar}"></header>
+
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">YOUR ACCOUNT</p>
+                <h1>Profile</h1>
+                <p class="subtitle">Keep your details and preferences up to date.</p>
+            </div>
+        </section>
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <div class="split-grid profile-grid">
+
+            <!-- Profile details -->
+            <form class="panel" th:object="${profileForm}" th:action="@{/profile}" method="post" novalidate>
+
+                <h3 class="form-section-title">Personal information</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="username">Full name *</label>
+                        <input type="text" th:field="*{username}" maxlength="100" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phoneNumber">Phone number</label>
+                        <input type="tel" th:field="*{phoneNumber}" maxlength="20" placeholder="9876543210">
+                        <small class="error" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dateOfBirth">Date of birth</label>
+                        <input type="date" th:field="*{dateOfBirth}" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select th:field="*{gender}">
+                            <option value="">Prefer not to say</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h3 class="form-section-title">Address</h3>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="address">Street address</label>
+                        <textarea th:field="*{address}" rows="2" maxlength="500"></textarea>
+                        <small class="error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" th:field="*{city}">
+                    </div>
+                    <div class="form-group">
+                        <label for="state">State</label>
+                        <input type="text" th:field="*{state}">
+                    </div>
+                    <div class="form-group">
+                        <label for="country">Country</label>
+                        <input type="text" th:field="*{country}">
+                    </div>
+                    <div class="form-group">
+                        <label for="postalCode">Postal code</label>
+                        <input type="text" th:field="*{postalCode}">
+                    </div>
+                </div>
+
+                <h3 class="form-section-title">Financial preferences</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="preferredCurrency">Currency *</label>
+                        <select th:field="*{preferredCurrency}">
+                            <option value="INR">INR (₹)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                        </select>
+                        <small class="error" th:if="${#fields.hasErrors('preferredCurrency')}" th:errors="*{preferredCurrency}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="occupation">Occupation</label>
+                        <input type="text" th:field="*{occupation}">
+                    </div>
+                    <div class="form-group">
+                        <label for="monthlyIncome">Expected monthly income</label>
+                        <input type="number" th:field="*{monthlyIncome}" step="0.01" min="0" inputmode="decimal">
+                        <small class="error" th:if="${#fields.hasErrors('monthlyIncome')}" th:errors="*{monthlyIncome}"></small>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" data-loading-text="Saving…">Save profile</button>
+                </div>
+            </form>
+
+            <div class="side-stack">
+                <!-- Account summary (read-only) -->
+                <section class="panel account-card">
+                    <div class="avatar avatar-large" th:text="${currentUserInitial ?: 'U'}">U</div>
+                    <div>
+                        <strong th:text="${account.name}">Your name</strong>
+                        <small th:text="${account.email}">you@example.com</small>
+                        <span class="role-badge" th:text="${account.role}">USER</span>
+                    </div>
+                    <p class="account-note">Your email is your sign-in name and can't be changed here.</p>
+                </section>
+
+                <!-- Change password -->
+                <form class="panel" th:object="${passwordForm}" th:action="@{/profile/password}" method="post" novalidate>
+                    <h3>Change password</h3>
+                    <p class="subtitle">Use at least 8 characters.</p>
+
+                    <div class="form-group">
+                        <label for="currentPassword">Current password *</label>
+                        <input type="password" th:field="*{currentPassword}" autocomplete="current-password" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">New password *</label>
+                        <input type="password" th:field="*{newPassword}" autocomplete="new-password" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm new password *</label>
+                        <input type="password" th:field="*{confirmPassword}" autocomplete="new-password" th:errorclass="input-error">
+                        <small class="error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></small>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Updating…">Update password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <footer class="footer">Built with care for better financial habits.</footer>
+    </main>
+</div>
+<script th:src="@{/js/app.js}" defer></script>
+</body>
+</html>

@@ -9,8 +9,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
 
-@ControllerAdvice
+// Applies to the JSON API only; Thymeleaf pages handle their own errors.
+@ControllerAdvice(annotations = RestController.class)
 public class GlobalExceptionHandler {
 
     // Creates a consistent response for application exceptions.
