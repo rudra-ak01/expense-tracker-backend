@@ -9,7 +9,10 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "transactions")
+// Every list, total and chart filters by user and date range
+@Table(name = "transactions", indexes = {
+        @Index(name = "idx_transactions_user_date", columnList = "user_id, transactionDate")
+})
 @Getter
 @Setter
 @Builder

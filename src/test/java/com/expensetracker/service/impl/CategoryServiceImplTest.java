@@ -96,13 +96,24 @@ class CategoryServiceImplTest {
         Category food = category(5, "Food", user);
         Category rent = category(6, "Rent", user);
         when(categoryRepository.findByUser(user)).thenReturn(List.of(food, rent));
-        when(transactionRepository.countByCategory(food)).thenReturn(12L);
-        when(transactionRepository.countByCategory(rent)).thenReturn(0L);
+        // One grouped query; categories with no transactions are absent from it
+        List<Object[]> counts = new java.util.ArrayList<>();
+        counts.add(new Object[]{5L, 12L});
+        when(transactionRepository.countByCategories(List.of(food, rent))).thenReturn(counts);
 
         List<CategoryResponse> categories = categoryService.getMyCategories();
 
         assertThat(categories).extracting(CategoryResponse::getName).containsExactly("Food", "Rent");
         assertThat(categories).extracting(CategoryResponse::getTransactionCount).containsExactly(12L, 0L);
+        verify(transactionRepository, never()).countByCategory(any());
+    }
+
+    @Test
+    void emptyCategoryListSkipsTheCountQuery() {
+        when(categoryRepository.findByUser(user)).thenReturn(List.of());
+
+        assertThat(categoryService.getMyCategories()).isEmpty();
+        verify(transactionRepository, never()).countByCategories(any());
     }
 
     @Test

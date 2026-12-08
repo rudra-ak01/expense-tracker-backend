@@ -67,11 +67,15 @@ class DashboardServiceImplTest {
         TestData.logOut();
     }
 
+    // This month's totals come from the six-month summary query
     private void stubTotals(String income, String expense) {
-        when(transactionRepository.calculateMonthlyTotal(eq(user), eq(TransactionType.INCOME), any(), any()))
-                .thenReturn(new BigDecimal(income));
-        when(transactionRepository.calculateMonthlyTotal(eq(user), eq(TransactionType.EXPENSE), any(), any()))
-                .thenReturn(new BigDecimal(expense));
+        stubMonthlyRows(List.of(
+                monthRow(YearMonth.now(), TransactionType.INCOME, income),
+                monthRow(YearMonth.now(), TransactionType.EXPENSE, expense)));
+    }
+
+    private static Object[] monthRow(YearMonth month, TransactionType type, String total) {
+        return new Object[]{month.getYear(), month.getMonthValue(), type, new BigDecimal(total)};
     }
 
     private void stubRecent(List<Transaction> recent) {
@@ -88,7 +92,6 @@ class DashboardServiceImplTest {
     void balanceIsIncomeMinusExpenses() {
         stubTotals("50000.00", "18500.50");
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
 
         DashboardResponse dashboard = dashboardService.getDashboardData();
 
@@ -101,7 +104,6 @@ class DashboardServiceImplTest {
     void recentTransactionWithoutCategoryShowsAsUncategorized() {
         // Regression test: a NULL category used to crash the dashboard with a NullPointerException
         stubTotals("0", "0");
-        stubMonthlyRows(List.of());
         stubRecent(List.of(
                 transaction(1, "Old entry", TransactionType.EXPENSE, "10", LocalDate.now(), null, user),
                 transaction(2, "Groceries", TransactionType.EXPENSE, "20", LocalDate.now(),
@@ -121,7 +123,6 @@ class DashboardServiceImplTest {
         user.setPreferredCurrency("");
         stubTotals("0", "0");
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
 
         assertThat(dashboardService.getDashboardData().getCurrency()).isEqualTo("INR");
     }
@@ -131,7 +132,6 @@ class DashboardServiceImplTest {
         user.setPreferredCurrency("USD");
         stubTotals("0", "0");
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
 
         assertThat(dashboardService.getDashboardData().getCurrency()).isEqualTo("USD");
     }
@@ -146,7 +146,6 @@ class DashboardServiceImplTest {
         rows.add(new Object[]{now.getYear(), now.getMonthValue(), TransactionType.EXPENSE, new BigDecimal("12000.00")});
         rows.add(new Object[]{twoAgo.getYear(), twoAgo.getMonthValue(), TransactionType.EXPENSE, new BigDecimal("500.00")});
 
-        stubTotals("0", "0");
         stubRecent(List.of());
         stubMonthlyRows(rows);
 
@@ -177,7 +176,6 @@ class DashboardServiceImplTest {
     @Test
     void monthlySummaryQueriesFromFirstDayOfOldestMonthToLastDayOfThisMonth() {
         YearMonth now = YearMonth.now();
-        stubTotals("0", "0");
         stubRecent(List.of());
         when(transactionRepository.calculateMonthlyTotalsByType(
                 user, now.minusMonths(5).atDay(1), now.atEndOfMonth()))
@@ -189,19 +187,14 @@ class DashboardServiceImplTest {
 
     @Test
     void comparesWithLastMonthsTotals() {
-        YearMonth previous = YearMonth.now().minusMonths(1);
-        when(transactionRepository.calculateMonthlyTotal(eq(user), eq(TransactionType.INCOME), any(), any()))
-                .thenReturn(new BigDecimal("110"));
-        when(transactionRepository.calculateMonthlyTotal(eq(user), eq(TransactionType.EXPENSE), any(), any()))
-                .thenReturn(new BigDecimal("50"));
-        when(transactionRepository.calculateMonthlyTotal(
-                user, TransactionType.INCOME, previous.atDay(1), previous.atEndOfMonth()))
-                .thenReturn(new BigDecimal("100"));
-        when(transactionRepository.calculateMonthlyTotal(
-                user, TransactionType.EXPENSE, previous.atDay(1), previous.atEndOfMonth()))
-                .thenReturn(new BigDecimal("100"));
+        YearMonth now = YearMonth.now();
+        YearMonth previous = now.minusMonths(1);
+        stubMonthlyRows(List.of(
+                monthRow(now, TransactionType.INCOME, "110"),
+                monthRow(now, TransactionType.EXPENSE, "50"),
+                monthRow(previous, TransactionType.INCOME, "100"),
+                monthRow(previous, TransactionType.EXPENSE, "100")));
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
 
         DashboardResponse dashboard = dashboardService.getDashboardData();
 
@@ -214,7 +207,6 @@ class DashboardServiceImplTest {
     void topCategoriesShowShareOfSpendingLargestFirstAtMostFive() {
         stubTotals("0", "1000");
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
         List<Object[]> rows = new ArrayList<>();
         rows.add(new Object[]{1L, "Rent", new BigDecimal("600")});
         rows.add(new Object[]{null, null, new BigDecimal("150")});   // uncategorized
@@ -239,7 +231,6 @@ class DashboardServiceImplTest {
     void topCategoriesShareIsZeroWhenNothingWasSpent() {
         stubTotals("0", "0");
         stubRecent(List.of());
-        stubMonthlyRows(List.of());
         List<Object[]> rows = new ArrayList<>();
         rows.add(new Object[]{1L, "Rent", BigDecimal.ZERO});
         when(transactionRepository.calculateCategoryTotalsBetween(eq(user), eq(TransactionType.EXPENSE), any(), any()))

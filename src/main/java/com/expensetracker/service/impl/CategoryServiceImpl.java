@@ -1,6 +1,8 @@
 package com.expensetracker.service.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -77,9 +79,18 @@ public class CategoryServiceImpl implements CategoryService {
                 User currentUser = getCurrentUser();
 
                 List<Category> categories = categoryRepository.findByUser(currentUser);
+                if (categories.isEmpty()) {
+                        return List.of();
+                }
+
+                // One grouped query for all counts instead of one query per category
+                Map<Long, Long> counts = new HashMap<>();
+                for (Object[] row : transactionRepository.countByCategories(categories)) {
+                        counts.put((Long) row[0], (Long) row[1]);
+                }
 
                 return categories.stream()
-                                .map(this::mapToResponse)
+                                .map(category -> mapToResponse(category, counts.getOrDefault(category.getId(), 0L)))
                                 .toList();
         }
 
@@ -128,11 +139,15 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         private CategoryResponse mapToResponse(Category category){
+                return mapToResponse(category, transactionRepository.countByCategory(category));
+        }
+
+        private CategoryResponse mapToResponse(Category category, long transactionCount){
                 return CategoryResponse.builder()
                                 .id(category.getId())
                                 .description(category.getDescription())
                                 .name(category.getName())
-                                .transactionCount(transactionRepository.countByCategory(category))
+                                .transactionCount(transactionCount)
                                 .build();
         }
 

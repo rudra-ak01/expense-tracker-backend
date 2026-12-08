@@ -62,35 +62,19 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDate startDate = currentMonth.atDay(1);
         LocalDate endDate = currentMonth.atEndOfMonth();
 
-        // 3. Calculate monthly income
-        BigDecimal income = transactionRepository.calculateMonthlyTotal(
-                currentUser,
-                TransactionType.INCOME,
-                startDate,
-                endDate
-        );
+        // 3. Six-month income/expense totals in one query. The last two entries
+        //    are this month and last month, so no separate total queries are needed.
+        List<MonthlySummaryResponse> monthlySummary = buildMonthlySummary(currentUser, currentMonth, 6);
+        MonthlySummaryResponse thisMonth = monthlySummary.get(monthlySummary.size() - 1);
+        MonthlySummaryResponse lastMonth = monthlySummary.get(monthlySummary.size() - 2);
 
-        // 4. Calculate monthly expenses
-        BigDecimal expenses = transactionRepository.calculateMonthlyTotal(
-                currentUser,
-                TransactionType.EXPENSE,
-                startDate,
-                endDate
-        );
+        BigDecimal income = thisMonth.getIncome();
+        BigDecimal expenses = thisMonth.getExpense();
 
-        // 5. Calculate remaining balance
+        // 4. Calculate remaining balance
         BigDecimal balance = income.subtract(expenses);
 
-        // Last month's totals for the "vs last month" comparison
-        YearMonth previousMonth = currentMonth.minusMonths(1);
-        BigDecimal previousIncome = transactionRepository.calculateMonthlyTotal(
-                currentUser, TransactionType.INCOME,
-                previousMonth.atDay(1), previousMonth.atEndOfMonth());
-        BigDecimal previousExpenses = transactionRepository.calculateMonthlyTotal(
-                currentUser, TransactionType.EXPENSE,
-                previousMonth.atDay(1), previousMonth.atEndOfMonth());
-
-        // 6. Fetch five most recent transactions
+        // 5. Fetch five most recent transactions (category loaded in the same query)
         Page<Transaction> recentPage = transactionRepository.findByUser(
                 currentUser,
                 PageRequest.of(
@@ -103,14 +87,14 @@ public class DashboardServiceImpl implements DashboardService {
                 )
         );
 
-        // 7. Convert entities into response DTOs
+        // 6. Convert entities into response DTOs
         List<TransactionResponse> recentTransactions =
                 recentPage.getContent()
                         .stream()
                         .map(this::mapToResponse)
                         .toList();
 
-        // 8. Return dashboard data
+        // 7. Return dashboard data
         return DashboardResponse.builder()
                 .monthlyIncome(income)
                 .monthlyExpenses(expenses)
@@ -121,9 +105,9 @@ public class DashboardServiceImpl implements DashboardService {
                                 ? "INR"
                                 : currentUser.getPreferredCurrency())
                 .recentTransactions(recentTransactions)
-                .monthlySummary(buildMonthlySummary(currentUser, currentMonth, 6))
-                .previousMonthIncome(previousIncome)
-                .previousMonthExpenses(previousExpenses)
+                .monthlySummary(monthlySummary)
+                .previousMonthIncome(lastMonth.getIncome())
+                .previousMonthExpenses(lastMonth.getExpense())
                 .topCategories(buildTopCategories(currentUser, startDate, endDate, expenses, 5))
                 .build();
     }
