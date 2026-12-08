@@ -7,9 +7,12 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
 public class SecurityConfig {
@@ -19,6 +22,19 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
+
+    // Tracks every signed-in browser session per user, so sessions can be
+    // ended server-side (e.g. all other sessions after a password change).
+    @Bean
+    SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    // Tells the registry when sessions time out or are invalidated.
+    @Bean
+    HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 
     // 1. REST API: JWT authentication, stateless sessions.
@@ -58,9 +74,17 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     SecurityFilterChain webSecurityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http, SessionRegistry sessionRegistry) throws Exception {
 
         http
+                .sessionManagement(session -> session
+                        // New session ID on login, so a pre-login (planted) ID is useless
+                        .sessionFixation(fixation -> fixation.changeSessionId())
+                        // Unlimited sessions, but each is registered so it can be revoked
+                        .maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry)
+                        .expiredUrl("/login?expired")
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/login",

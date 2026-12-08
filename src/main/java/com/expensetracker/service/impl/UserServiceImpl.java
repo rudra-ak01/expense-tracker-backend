@@ -108,7 +108,7 @@ public UserResponse registerUser(RegisterRequest request) {
                         throw new InvalidCredentialsException("Invalid Credentials");
                 }
 
-                String token = jwtService.generateToken(user.getEmail());
+                String token = jwtService.generateToken(user.getEmail(), user.getPassword());
 
                 return LoginResponse.builder()
                                 .message("login successful")

@@ -130,6 +130,38 @@
         wrapper.appendChild(toggle);
     });
 
+    // ---------- Spatial glass: light follows the pointer, cards tilt toward it ----------
+    // Sets --mx/--my (highlight position) and --rx/--ry (tilt) used by style.css
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const MAX_TILT = 4; // degrees
+
+        document.querySelectorAll(".summary-card, .shortcut, .total-item").forEach(function (card) {
+            let frame = 0;
+
+            card.addEventListener("pointermove", function (event) {
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(function () {
+                    const box = card.getBoundingClientRect();
+                    const x = (event.clientX - box.left) / box.width;
+                    const y = (event.clientY - box.top) / box.height;
+                    card.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+                    card.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+                    if (!reduceMotion.matches) {
+                        card.style.setProperty("--ry", ((x - 0.5) * MAX_TILT).toFixed(2) + "deg");
+                        card.style.setProperty("--rx", ((0.5 - y) * MAX_TILT).toFixed(2) + "deg");
+                    }
+                });
+            });
+
+            card.addEventListener("pointerleave", function () {
+                cancelAnimationFrame(frame);
+                card.style.removeProperty("--rx");
+                card.style.removeProperty("--ry");
+            });
+        });
+    }
+
     // ---------- Collapse filter panels on small screens ----------
     // <details data-collapse-mobile open> stays open on desktop, starts closed on phones
     if (window.matchMedia("(max-width: 760px)").matches) {

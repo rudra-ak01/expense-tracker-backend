@@ -12,8 +12,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.expensetracker.dto.request.ChangePasswordRequest;
 import com.expensetracker.dto.request.ProfileUpdateRequest;
 import com.expensetracker.exception.InvalidCredentialsException;
+import com.expensetracker.security.UserSessionManager;
 import com.expensetracker.service.UserService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 // Browser page for viewing/editing the profile and changing the password.
@@ -22,9 +24,11 @@ import jakarta.validation.Valid;
 public class ProfilePageController {
 
     private final UserService userService;
+    private final UserSessionManager sessionManager;
 
-    public ProfilePageController(UserService userService) {
+    public ProfilePageController(UserService userService, UserSessionManager sessionManager) {
         this.userService = userService;
+        this.sessionManager = sessionManager;
     }
 
     @GetMapping
@@ -49,14 +53,19 @@ public class ProfilePageController {
     public String changePassword(@Valid @ModelAttribute("passwordForm") ChangePasswordRequest form,
                                  BindingResult result,
                                  Model model,
-                                 RedirectAttributes redirect) {
+                                 RedirectAttributes redirect,
+                                 HttpServletRequest request) {
         if (form.getNewPassword() != null && !form.getNewPassword().equals(form.getConfirmPassword())) {
             result.rejectValue("confirmPassword", "password.mismatch", "Passwords do not match");
         }
         if (!result.hasErrors()) {
             try {
                 userService.changePassword(form);
-                redirect.addFlashAttribute("successMessage", "Password changed.");
+                // Sign out every other device and re-key this session, so a
+                // stolen session cookie stops working
+                sessionManager.endOtherSessionsAndRotate(request);
+                redirect.addFlashAttribute("successMessage",
+                        "Password changed. You've been signed out on all other devices.");
                 return "redirect:/profile";
             } catch (InvalidCredentialsException ex) {
                 result.rejectValue("currentPassword", "password.wrong", ex.getMessage());

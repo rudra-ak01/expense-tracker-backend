@@ -28,6 +28,10 @@
                 <span class="alert-icon" aria-hidden="true">✓</span>
                 <span>You've been signed out.</span>
             </div>
+            <div class="alert alert-info" role="status" th:if="${param.expired}">
+                <span class="alert-icon" aria-hidden="true">i</span>
+                <span>Your session was ended, for example because your password was changed. Please sign in again.</span>
+            </div>
             <div class="alert alert-success" role="status" th:if="${successMessage}">
                 <span class="alert-icon" aria-hidden="true">✓</span>
                 <span th:text="${successMessage}">Registration successful!</span>

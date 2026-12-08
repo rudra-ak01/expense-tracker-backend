@@ -25,6 +25,7 @@ import com.expensetracker.service.JwtService;
 class JwtAuthenticationFilterTest {
 
     private static final String EMAIL = "user@example.com";
+    private static final String PASSWORD_HASH = "$2a$10$currentPasswordHash";
 
     private JwtService jwtService;
     private CustomUserDetailsService userDetailsService;
@@ -56,13 +57,13 @@ class JwtAuthenticationFilterTest {
     }
 
     private UserDetails userDetails() {
-        return User.withUsername(EMAIL).password("x").authorities("ROLE_USER").build();
+        return User.withUsername(EMAIL).password(PASSWORD_HASH).authorities("ROLE_USER").build();
     }
 
     @Test
     void validTokenAuthenticatesTheUser() throws Exception {
         when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(userDetails());
-        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL));
+        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL, PASSWORD_HASH));
 
         filter.doFilter(request, response, chain);
 
@@ -93,7 +94,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void tamperedTokenDoesNotThrowAndLeavesRequestUnauthenticated() throws Exception {
-        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL) + "tampered");
+        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL, PASSWORD_HASH) + "tampered");
 
         filter.doFilter(request, response, chain);
 
@@ -104,7 +105,7 @@ class JwtAuthenticationFilterTest {
     @Test
     void expiredTokenDoesNotThrowAndLeavesRequestUnauthenticated() throws Exception {
         ReflectionTestUtils.setField(jwtService, "jwtExpiration", -1_000L);
-        String expired = jwtService.generateToken(EMAIL);
+        String expired = jwtService.generateToken(EMAIL, PASSWORD_HASH);
         request.addHeader("Authorization", "Bearer " + expired);
 
         filter.doFilter(request, response, chain);
@@ -117,11 +118,25 @@ class JwtAuthenticationFilterTest {
     void tokenForDeletedUserDoesNotThrowAndLeavesRequestUnauthenticated() throws Exception {
         when(userDetailsService.loadUserByUsername(EMAIL))
                 .thenThrow(new UsernameNotFoundException("USER NOT FOUND"));
-        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL));
+        request.addHeader("Authorization", "Bearer " + jwtService.generateToken(EMAIL, PASSWORD_HASH));
 
         filter.doFilter(request, response, chain);
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(chain.getRequest()).isNotNull();
+    }
+
+    @Test
+    void tokenIssuedBeforeAPasswordChangeIsRejected() throws Exception {
+        String oldToken = jwtService.generateToken(EMAIL, "$2a$10$oldPasswordHash");
+        when(userDetailsService.loadUserByUsername(EMAIL)).thenReturn(userDetails());
+        request.addHeader("Authorization", "Bearer " + oldToken);
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication())
+                .as("a stolen token must stop working once the password changes")
+                .isNull();
         assertThat(chain.getRequest()).isNotNull();
     }
 }
